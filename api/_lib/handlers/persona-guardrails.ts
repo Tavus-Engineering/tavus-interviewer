@@ -12,6 +12,7 @@
 
 import type { RouteRequest, RouteResponse } from "./types.js";
 import { TAVUS_API_BASE } from "./tavus.js";
+import { configuredPersona } from "./preset-access.js";
 
 interface TavusGuardrail {
   guardrail_name: string;
@@ -54,6 +55,7 @@ export async function personaGuardrails(req: RouteRequest): Promise<RouteRespons
   if (!personaId) {
     return { status: 500, body: { error: "persona_id not provided — set persona_id in config/presets.config.json" } };
   }
+  if (!configuredPersona(personaId)) return { status: 403, body: { error: "Persona unavailable" } };
 
   try {
     // Step 1: Get persona to find guardrails_id
