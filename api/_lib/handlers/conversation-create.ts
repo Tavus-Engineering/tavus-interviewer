@@ -7,6 +7,7 @@
 
 import type { RouteRequest, RouteResponse } from "./types.js";
 import { TAVUS_API_BASE } from "./tavus.js";
+import { configuredSelection } from "./preset-access.js";
 
 export async function conversationCreate(req: RouteRequest): Promise<RouteResponse> {
   if (req.method !== "POST") {
@@ -24,29 +25,21 @@ export async function conversationCreate(req: RouteRequest): Promise<RouteRespon
     conversationalContext,
     persona_id,
     replica_id,
-    properties: incomingProperties,
   } = (req.body ?? {}) as {
     role?: string;
     conversationalContext?: string;
     persona_id?: string;
     replica_id?: string;
-    properties?: Record<string, unknown>;
   };
 
   const personaId = persona_id;
   const replicaId = replica_id;
 
-  if (!personaId) {
-    return { status: 500, body: { error: "No persona_id provided — set persona_id in config/presets.config.json" } };
+  if (!configuredSelection(personaId, replicaId)) {
+    return { status: 403, body: { error: "The selected conversation is unavailable." } };
   }
 
-  // Merge any incoming `properties` with the closed-captions toggle and the
-  // server-enforced 10-minute max call duration. Closed captions only flow
-  // through `conversation.utterance` events when the conversation was
-  // created with `enable_closed_captions: true`. `max_call_duration` (in
-  // seconds) lets Tavus end the call automatically once the cap is reached.
-  const mergedProperties: Record<string, unknown> = {
-    ...(incomingProperties ?? {}),
+  const properties: Record<string, unknown> = {
     enable_closed_captions: true,
     max_call_duration: 600,
   };
@@ -54,7 +47,7 @@ export async function conversationCreate(req: RouteRequest): Promise<RouteRespon
   const payload: Record<string, unknown> = {
     persona_id: personaId,
     conversation_name: `Interview — ${role ?? "Unknown Role"}`,
-    properties: mergedProperties,
+    properties,
   };
 
   if (replicaId) {

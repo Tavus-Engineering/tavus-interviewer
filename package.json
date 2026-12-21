@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "npm run check-env && npm run validate && vite",
     "build": "tsc --noEmit && vite build",
+    "test": "node --import tsx --test api/_lib/handlers/*.test.ts",
     "preview": "vite preview",
     "check-env": "tsx scripts/check-env.ts",
     "validate": "tsx scripts/validate-config.ts",
